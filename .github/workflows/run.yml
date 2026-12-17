@@ -5,20 +5,15 @@ on:
         - cron: '0 */12 * * *'
     push:
         branches: master
+permissions:
+    actions: write
 jobs:
     run:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/setup-node@master
+            - uses: actions/setup-node@v4
               with:
-                  node-version: 16
-            # If you edit the .js files and want to run them in your GitHub Action, you need to:
-            # - uncomment the 2 following lines
-            # - replace "npx github-stats-box@1" with "npm start"
-            # N.B: Your action will not receive future updates if you do so
-
-            # - uses: actions/checkout@master
-            # - run: npm ci
+                  node-version: 20
             - run: npx github-stats-box@1
               env:
                   GH_TOKEN: ${{ secrets.GH_TOKEN }} # Do not edit, defined in secrets
@@ -27,3 +22,10 @@ jobs:
                   GIST_ID: c7b108d53662364ede1f79dab3fd6fd4 # The ID portion from your gist url
                   ALL_COMMITS: true # If `true` it will count all commits, if `false` it will count your last year commits
                   K_FORMAT: false # If `true`, large numbers will be formatted with a "k", for example "1.5k"
+            # GitHub disables scheduled workflows after 60 days without repo activity.
+            # Re-enabling through the API each run resets that clock.
+            - name: Keep workflow enabled
+              if: always()
+              run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/run.yml/enable"
+              env:
+                  GH_TOKEN: ${{ github.token }}
